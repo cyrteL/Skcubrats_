@@ -5,10 +5,52 @@
     <div id="__next">
         <main>
             <div style="padding: 50px; font-family: 'Helvetica Neue', Arial, sans-serif; text-align: center;">
-                <h1 style="color: #006241;">Hello, {{request.user}}! This is Main Page</h1>
+                <h1 style="color: #006241;">Мои заказы</h1>
+                <p style="color: #666;">Всего заказов: {{ orders|length }}</p>
+            </div>
+
+            <div style="margin-top: 50px; display: flex; justify-content: center; gap: 30px; flex-wrap: wrap; padding: 0 20px;">
+                {% if orders %}
+                    {% for order in orders %}
+                        <div style="background: #f5f5f5; border-radius: 12px; padding: 20px; width: 320px; transition: transform 0.3s; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                            <div style="position: relative;">
+                                <span style="position: absolute; top: -5px; right: -5px; background:
+                                    {% if order.status == 'new' %}#2159ff
+                                    {% elif order.status == 'inProgress' %}#f2a51f
+                                    {% elif order.status == 'ready' %}#16a300
+                                    {% elif order.status == 'completed' %}#9d00ff
+                                    {% elif order.status == 'cancelled' %}#ff0000
+                                    {% else %}#999{% endif %};
+                                    color: white; padding: 4px 8px; border-radius: 20px; font-size: 12px; font-weight: bold;">
+                                    {{ order.status }}
+                                </span>
+                                <h3 style="color: #006241; margin-bottom: 10px; margin-right: 80px;">Заказ #{{ order.id }}</h3>
+                            </div>
+
+                            <p style="color: #333; font-size: 16px; margin: 10px 0;">
+                                <strong>Товар:</strong> {{ order.product_name }}
+                            </p>
+
+                            <p style="color: #006241; font-size: 28px; font-weight: bold; margin: 15px 0;">
+                                {{ order.price }} $
+                            </p>
+
+                            <p style="color: #666; font-size: 13px; margin: 5px 0;">
+                                <strong>Дата:</strong> {{ order.created_at|date:"d.m.Y H:i" }}
+                            </p>
+
+                            <div style="margin-top: 15px; padding-top: 10px; border-top: 1px solid #ddd; text-align: center;">
+                                <span style="display: inline-block; background: #006241; color: white; padding: 5px 15px; border-radius: 20px; font-size: 12px;">
+                                    ID: {{ order.id }}
+                                </span>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="color: #999; font-size: 18px;">😕 У вас нет заказов</p>
+                {% endif %}
             </div>
         </main>
     </div>
 </body>
-</html>
 {% endblock %}

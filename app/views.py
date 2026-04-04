@@ -3,12 +3,33 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render, get_object_or_404
 from django.contrib.auth.models import User
 from app.models import Profile
+from django.http import JsonResponse, HttpResponse
+from django.shortcuts import get_object_or_404
+from app.models import Orders
+import json
 
 from .forms import RegisterUserForm
 from .models import Product
 
+
+from app.models import Orders, Profile
+
+
 def index_page(request):
-    return render(request, "pages/index.html")
+    orders = Orders.objects.all().order_by('-created_at')
+    profiles = Profile.objects.all()
+
+    profile_id = request.GET.get('profile_id')
+    if profile_id:
+        orders = orders.filter(profile_id=profile_id)
+
+    context = {
+        'orders': orders,
+        'profiles': profiles,
+    }
+    return render(request, "pages/index.html", context)
+
+
 
 def menu_page(request):
     products = Product.objects.filter(is_active=True)
@@ -42,3 +63,21 @@ def profile_page(request, username):
 def order_handler(request):
     username= request.GET.get('username', '')
     product_id = request.GET.get('product_id', '')
+    price = 0
+    name = ''
+    for id in product_id.split(','):
+        product = Product.objects.get(id=id)
+        product_name = product.name
+        profile = Profile.objects.get(user__username=username)
+        price += product.price
+        name += ', ' + product.name
+    order = Orders.objects.create(
+        profile=profile,
+        product_name=name[1:],
+        price=price,
+    )
+    return JsonResponse({
+        'status': 'success',
+        'order_id': order.id,
+        'message': 'Order created successfully'
+    }, status=200)
