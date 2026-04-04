@@ -36,8 +36,8 @@
                     {% include 'registration/logout.html' %}
                 {% else %}
                     <button type="button" class="btn btn-outline-light" onclick="window.location.href='{% url 'login' %}'">Войти</button>
+                    <button type="button" class="btn btn-light" onclick="window.location.href='{% url 'register' %}'">Регистрация</button>
                 {% endif %}
-                <button type="button" class="btn btn-light" onclick="window.location.href='{% url 'register' %}'">Регистрация</button>
             </div>
         </div>
     </div>
