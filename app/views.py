@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 from app.models import Profile
 from django.http import JsonResponse, HttpResponse
 from django.shortcuts import get_object_or_404
-from app.models import Orders
+from app.models import Orders, OrderItem
 import json
 
 from .forms import RegisterUserForm
@@ -70,22 +70,24 @@ def profile_page(request, username):
 
 def order_handler(request):
     username= request.GET.get('username', '')
-    product_id = request.GET.get('product_id', '')
-    price = 0
-    name = ''
-    for id in product_id.split(','):
-        product = Product.objects.get(id=id)
-        product_name = product.name
-        profile = Profile.objects.get(user__username=username)
-        price += product.price
-        name += ', ' + product.name
+    products = request.GET.get('products', '')
+    profile = Profile.objects.get(user__username=username)
     order = Orders.objects.create(
         profile=profile,
-        product_name=name[1:],
-        price=price,
+        status='new'
     )
+    for item in products.split('W'):
+        if item and 'x' in item:
+            product_id = item.split('x')[0]
+            quantity = int(item.split('x')[1])
+            product = Product.objects.get(id=product_id)
+            for _ in range(quantity):
+                OrderItem.objects.create(
+                    product_name=product.name,
+                    price=product.price,
+                    order=order
+                )
+    order.calculate_total()
     return JsonResponse({
         'status': 'success',
-        'order_id': order.id,
-        'message': 'Order created successfully'
     }, status=200)

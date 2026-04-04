@@ -139,17 +139,14 @@ document.getElementById('order').onclick = function() {
     let orderText = 'Ваш заказ:\n';
     let total = 0;
     let productIds = [];
-
+    let url = "/api/create/order/?username=" + document.getElementById('username').value + "&products="
     cartItems.forEach(item => {
         orderText += `- ${item.name}: $${item.price} x ${item.quantity} = $${(item.price * item.quantity).toFixed(2)}\n`;
+        url = url + `W${item.id}x${item.quantity}`
         total += item.price * item.quantity;
-        for (let i = 0; i < item.quantity; i++) {
-            productIds.push(item.id);
-        }
     });
 
     let r = new XMLHttpRequest();
-    let url = "/api/create/order/?username=" + document.getElementById('username').value + "&product_id=" + productIds.join(',');
     r.open("GET", url);
     r.send();
 

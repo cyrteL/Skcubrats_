@@ -1,3 +1,5 @@
+import uuid
+
 from django.db import models
 from django.contrib.auth.models import User
 
@@ -37,11 +39,26 @@ class Profile(models.Model):
     def __str__(self):
         return self.user.username
 
-class Orders(models.Model):
+
+class OrderItem(models.Model):
     product_name = models.CharField(max_length=200)
     price = models.DecimalField(max_digits=10, decimal_places=2)
+    order = models.ForeignKey('Orders', on_delete=models.CASCADE, related_name='items')
+    def __str__(self):
+        return f"Продукт {self.id} - {self.product_name}"
+
+
+class Orders(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
+    price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     status = models.CharField(max_length=20, default='new')
     profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name='orders')
     def __str__(self):
-        return f"Заказ {self.id} - {self.product_name}"
+        return f"Заказ {self.id} - {self.order_number}"
+
+    def calculate_total(self):
+        """Метод для подсчета общей суммы заказа"""
+        total = sum(item.price for item in self.items.all())
+        self.price = total
+        self.save()
+        return total

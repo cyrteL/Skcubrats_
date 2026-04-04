@@ -10,9 +10,9 @@
             </div>
 
             <div style="margin-top: 50px; display: flex; justify-content: center; gap: 30px; flex-wrap: wrap; padding: 0 20px;">
-                {% if orders %}
+                {% if orders and user.is_authenticated %}
                     {% for order in orders %}
-                        <div style="background: #f5f5f5; border-radius: 12px; padding: 20px; width: 320px; transition: transform 0.3s; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                        <div style="background: #f5f5f5; border-radius: 12px; padding: 20px; width: 360px; transition: transform 0.3s; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
                             <div style="position: relative;">
                                 <span style="position: absolute; top: -5px; right: -5px; background:
                                     {% if order.status == 'new' %}#2159ff
@@ -26,28 +26,43 @@
                                 </span>
                                 <h3 style="color: #006241; margin-bottom: 10px; margin-right: 80px;">Заказ #{{ order.id }}</h3>
                             </div>
+                            <div style="margin: 15px 0; text-align: left; border-top: 1px solid #ddd; padding-top: 15px;">
+                                <strong style="display: block; margin-bottom: 10px;">Товары:</strong>
+                                {% with items=order.items.all %}
+                                    {% if items %}
+                                        {% regroup items by product_name as product_list %}
+                                        <ul style="list-style: none; padding: 0; margin: 0;">
+                                            {% for product in product_list %}
+                                                <li style="padding: 5px 0; border-bottom: 1px solid #eee;">
+                                                    <span style="font-weight: bold;">{{ product.grouper }}</span>
+                                                    <span style="float: right; color: #006241;">
+                                                        {{ product.list|length }} x {{ product.list.0.price }}$
+                                                    </span>
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                        <div style="margin-top: 10px; padding-top: 10px; border-top: 2px solid #ddd; text-align: right;">
+                                            <strong>Итого: {{ order.price }}$</strong>
+                                        </div>
+                                    {% else %}
+                                        <p style="color: #999; font-style: italic;">Нет товаров</p>
+                                    {% endif %}
+                                {% endwith %}
+                            </div>
 
-                            <p style="color: #333; font-size: 16px; margin: 10px 0;">
-                                <strong>Товар:</strong> {{ order.product_name }}
-                            </p>
-
-                            <p style="color: #006241; font-size: 28px; font-weight: bold; margin: 15px 0;">
-                                {{ order.price }} $
-                            </p>
-
-                            <p style="color: #666; font-size: 13px; margin: 5px 0;">
+                            <p style="color: #666; font-size: 13px; margin: 10px 0;">
                                 <strong>Дата:</strong> {{ order.created_at|date:"d.m.Y H:i" }}
                             </p>
 
                             <div style="margin-top: 15px; padding-top: 10px; border-top: 1px solid #ddd; text-align: center;">
-                                <span style="display: inline-block; background: #006241; color: white; padding: 5px 15px; border-radius: 20px; font-size: 12px;">
+                                <span style="display: inline-block; background: #006241; color: white; padding: 5px 15px; border-radius: 20px; font-size: 11px;">
                                     ID: {{ order.id }}
                                 </span>
                             </div>
                         </div>
                     {% endfor %}
                 {% else %}
-                    <p style="color: #999; font-size: 18px;">😕 У вас нет заказов</p>
+                    <p style="color: #999; font-size: 18px;">У вас нет заказов</p>
                 {% endif %}
             </div>
         </main>
