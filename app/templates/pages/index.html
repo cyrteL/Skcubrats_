@@ -1,9 +1,30 @@
-{%extends 'base.html'%}
+{% extends 'base.html' %}
 
-{% block content%}
-<h1>Hello, {{request.user}}! This is Main Page</h1>
+{% block content %}
+<html lang="en-US">
+<head>
+    <meta charSet="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+    <title>Starbucks Coffee Company</title>
+    <link href="/favicon.ico" rel="icon"/>
+    <link href="/manifest.json" rel="manifest"/>
+    <meta content="#006341" name="theme-color"/>
+</head>
+<body>
+    <div id="__next">
+        <main>
+            <div style="padding: 50px; font-family: 'Helvetica Neue', Arial, sans-serif; text-align: center;">
+                <h1 style="color: #006241;">Hello, {{request.user}}! This is Main Page</h1>
 
-<a href="{%url 'login'%}">Login</a>
-{%include 'registration/logout.html'%}
+                <p>
+                    <a href="{% url 'login' %}" style="color: #006241; font-weight: bold; text-decoration: none;">Login</a>
+                </p>
 
-{%endblock%}
+                <div class="logout-section" style="margin-top: 20px;">
+                    {% include 'registration/logout.html' %}
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>
+{% endblock %}
