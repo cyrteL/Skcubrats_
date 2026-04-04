@@ -6,8 +6,10 @@
         <main>
             <div style="padding: 50px; font-family: 'Helvetica Neue', Arial, sans-serif; text-align: center;">
                 <h1 style="color: #006241;">Меню</h1>
-                <div id="order-summary" style="position: fixed; top: 20px; right: 20px; background: white; border: 2px solid #006241; border-radius: 12px; padding: 15px; min-width: 250px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                <div id="order-summary" style="position: fixed; top: 20px; right: 20px; background: white; border: 2px solid #006241; border-radius: 12px; padding: 15px; min-width: 300px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
                     <strong>Ваш заказ:</strong><br>
+                    <div id="cart-items" style="max-height: 300px; overflow-y: auto; margin: 10px 0;"></div>
+                    <hr>
                     <span id="selected-count">Выбрано: 0 товаров</span><br>
                     <span id="selected-total">Сумма: $0</span>
                 </div>
@@ -19,18 +21,17 @@
                         {% for product in products %}
                             {% if product.is_active %}
                                 <div style="background: #f5f5f5; border-radius: 12px; padding: 20px; width: 280px; transition: transform 0.3s; text-align: left; position: relative;">
-                                    <input type="checkbox"
-                                           class="product-checkbox"
-                                           data-id="{{ product.id }}"
-                                           data-name="{{ product.name }}"
-                                           data-price="{{ product.price }}"
-                                           style="position: absolute; top: 15px; right: 15px; width: 20px; height: 20px; cursor: pointer;">
-
                                     <h3 style="color: #006241; margin-bottom: 15px;">{{ product.name }}</h3>
                                     {% if product.description %}
                                         <p style="color: #666; font-size: 14px; margin-bottom: 10px;">{{ product.description }}</p>
                                     {% endif %}
                                     <p style="color: #006241; font-size: 20px; font-weight: bold; margin-top: 15px;">${{ product.price }}</p>
+
+                                    <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 15px; border-top: 1px solid #ddd; padding-top: 15px;">
+                                        <button class="btn-minus" data-id="{{ product.id }}" data-name="{{ product.name }}" data-price="{{ product.price }}" style="background: #ff4444; color: white; border: none; width: 35px; height: 35px; border-radius: 50%; font-size: 20px; cursor: pointer; font-weight: bold;">−</button>
+                                        <span class="product-quantity" id="quantity-{{ product.id }}" style="font-size: 18px; font-weight: bold; min-width: 30px; text-align: center;">0</span>
+                                        <button class="btn-plus" data-id="{{ product.id }}" data-name="{{ product.name }}" data-price="{{ product.price }}" style="background: #006241; color: white; border: none; width: 35px; height: 35px; border-radius: 50%; font-size: 20px; cursor: pointer; font-weight: bold;">+</button>
+                                    </div>
                                 </div>
                             {% endif %}
                         {% endfor %}
@@ -52,28 +53,85 @@
 {% endblock %}
 
 {% block js_code %}
+let cart = {};
+
 function updateOrderSummary() {
-    const checkboxes = document.querySelectorAll('.product-checkbox:checked');
-    const selectedCount = checkboxes.length;
+    let totalItems = 0;
+    let totalSum = 0;
+    let cartHtml = '';
 
-    let total = 0;
-    checkboxes.forEach(checkbox => {
-        total += parseFloat(checkbox.dataset.price);
-    });
+    for (let id in cart) {
+        const item = cart[id];
+        totalItems += item.quantity;
+        totalSum += item.price * item.quantity;
+        cartHtml += `
+            <div style="display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px;">
+                <span>${item.name} x${item.quantity}</span>
+                <span>$${(item.price * item.quantity).toFixed(2)}</span>
+            </div>
+        `;
+    }
 
-    document.getElementById('selected-count').textContent = `Выбрано: ${selectedCount} товаров`;
-    document.getElementById('selected-total').textContent = `Сумма: $${total.toFixed(2)}`;
+    document.getElementById('cart-items').innerHTML = cartHtml || '<div style="color: #999;">Корзина пуста</div>';
+    document.getElementById('selected-count').textContent = `Выбрано: ${totalItems} товаров`;
+    document.getElementById('selected-total').textContent = `Сумма: $${totalSum.toFixed(2)}`;
 }
 
-document.querySelectorAll('.product-checkbox').forEach(checkbox => {
-    checkbox.addEventListener('change', updateOrderSummary);
+function updateProductQuantityDisplay(productId) {
+    const quantitySpan = document.getElementById(`quantity-${productId}`);
+    if (quantitySpan) {
+        quantitySpan.textContent = cart[productId] ? cart[productId].quantity : 0;
+    }
+}
+
+function addToCart(productId, productName, productPrice) {
+    if (cart[productId]) {
+        cart[productId].quantity++;
+    } else {
+        cart[productId] = {
+            id: productId,
+            name: productName,
+            price: parseFloat(productPrice),
+            quantity: 1
+        };
+    }
+    updateProductQuantityDisplay(productId);
+    updateOrderSummary();
+}
+
+function removeFromCart(productId) {
+    if (cart[productId]) {
+        cart[productId].quantity--;
+        if (cart[productId].quantity <= 0) {
+            delete cart[productId];
+        }
+    }
+    updateProductQuantityDisplay(productId);
+    updateOrderSummary();
+}
+
+document.querySelectorAll('.btn-plus').forEach(button => {
+    button.addEventListener('click', function() {
+        const id = this.dataset.id;
+        const name = this.dataset.name;
+        const price = this.dataset.price;
+        addToCart(id, name, price);
+    });
 });
 
+document.querySelectorAll('.btn-minus').forEach(button => {
+    button.addEventListener('click', function() {
+        const id = this.dataset.id;
+        if (cart[id] && cart[id].quantity > 0) {
+            removeFromCart(id);
+        }
+    });
+});
 
 document.getElementById('order').onclick = function() {
-    const selectedProducts = document.querySelectorAll('.product-checkbox:checked');
+    const cartItems = Object.values(cart);
 
-    if (selectedProducts.length === 0) {
+    if (cartItems.length === 0) {
         alert('Пожалуйста, выберите хотя бы один товар!');
         return;
     }
@@ -82,21 +140,26 @@ document.getElementById('order').onclick = function() {
     let total = 0;
     let productIds = [];
 
-    selectedProducts.forEach(checkbox => {
-        const name = checkbox.dataset.name;
-        const price = parseFloat(checkbox.dataset.price);
-        const productId = checkbox.dataset.id;
-        orderText += `- ${name}: $${price}\n`;
-        total += price;
-        productIds.push(productId);
+    cartItems.forEach(item => {
+        orderText += `- ${item.name}: $${item.price} x ${item.quantity} = $${(item.price * item.quantity).toFixed(2)}\n`;
+        total += item.price * item.quantity;
+        for (let i = 0; i < item.quantity; i++) {
+            productIds.push(item.id);
+        }
     });
 
-    let r = new XMLHttpRequest()
-    let url = "/api/create/order/?username="+document.getElementById('username').value+"&product_id="+productIds.join(',')
-    r.open("GET", url)
-    r.send()
-    orderText += `\nИтого: $${total.toFixed(2)}\n\nСпасибо за заказ!\n\n${url}\n${r.status}`;
+    let r = new XMLHttpRequest();
+    let url = "/api/create/order/?username=" + document.getElementById('username').value + "&product_id=" + productIds.join(',');
+    r.open("GET", url);
+    r.send();
+
+    orderText += `\nИтого: $${total.toFixed(2)}\n\nСпасибо за заказ!`;
     alert(orderText);
 
+    cart = {};
+    document.querySelectorAll('[id^="quantity-"]').forEach(span => {
+        span.textContent = '0';
+    });
+    updateOrderSummary();
 };
 {% endblock %}
