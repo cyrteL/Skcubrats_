@@ -1,4 +1,4 @@
-<form action="{%url 'logout'%}" method="post">
-    {%csrf_token%}
-    <input type="submit" value="logout">
+<form action="{% url 'logout' %}" method="post" style="display: inline;">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-outline-light">Выйти</button>
 </form>

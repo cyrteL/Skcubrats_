@@ -1,8 +1,13 @@
- <header class="p-3 text-bg-dark">
-        <div class="container">
-            <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-lg-start">
+<header class="p-3 text-bg-dark">
+    <link rel="icon" href="/static/zeroblack.ico">
+    <div class="container">
+        <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-lg-start">
 
-                <ul class="nav col-12 col-lg-auto me-lg-auto mb-2 justify-content-center mb-md-0">
+            <a href="/" class="d-flex align-items-center mb-2 mb-lg-0 me-lg-3 text-white text-decoration-none">
+                <img src="/static/zeroblack.ico" alt="Logo" width="32" height="32" class="rounded-circle">
+            </a>
+
+            <ul class="nav col-12 col-lg-auto me-lg-auto mb-2 justify-content-center mb-md-0">
                 <li>
                     <a href="/" class="nav-link px-2 text-white">Главная</a>
                 </li>
@@ -11,7 +16,7 @@
                 </li>
                 <li>
                     {% if user.is_authenticated %}
-                        <a href="/" class="nav-link px-2 text-white">
+                        <a href="/{{ user.username }}/" class="nav-link px-2 text-white">
                             Мой профиль
                         </a>
                     {% else %}
@@ -21,21 +26,19 @@
                     {% endif %}
                 </li>
             </ul>
-                <form method="GET" class="col-12 col-lg-auto mb-3 mb-lg-0 me-lg-3" role="search">
-                    {% csrf_token %}
-                </form>
 
-                <div class="text-end">
-                    {% if user.is_authenticated %}
-                            <a href="/" class="btn btn-outline-light">
-                                Выйти
-                            </a>
-                    {% else %}
-                        <button type="button" class="btn btn-outline-light" onclick="window.location.href='/'">Войти</button>
-                    {% endif %}
-                    <button type="button"   class="btn btn-light" onclick="window.location.href='/'">Регистрация</button>
-                </div>
+            <form method="GET" class="col-12 col-lg-auto mb-3 mb-lg-0 me-lg-3" role="search">
+                {% csrf_token %}
+            </form>
+
+            <div class="text-end">
+                {% if user.is_authenticated %}
+                    {% include 'registration/logout.html' %}
+                {% else %}
+                    <button type="button" class="btn btn-outline-light" onclick="window.location.href='{% url 'login' %}'">Войти</button>
+                {% endif %}
+                <button type="button" class="btn btn-light" onclick="window.location.href='/'">Регистрация</button>
             </div>
         </div>
-    </header>
-</head>
+    </div>
+</header>
