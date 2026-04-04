@@ -28,5 +28,6 @@ urlpatterns = [
     path("accounts/register/", register_page, name="register"),
     path("menu/", menu_page, name="menu"),
     path("profile/<str:username>/", profile_page, name="profile"),
-    path("api/create/order/", order_handler, name = "order_handler"),
+    path("api/create/order/", order_handler, name="order_handler"),
+    path("staff/", staff_page, name="staff")
 ]
