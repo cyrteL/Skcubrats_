@@ -19,7 +19,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 
-from app.views import index_page, register_page
+from app.views import *
 
 urlpatterns = [
     path('', index_page, name='index'),
