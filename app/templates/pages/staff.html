@@ -42,11 +42,27 @@
                                             <p><strong>Клиент:</strong> {{ order.profile }}</p>
                                             <p><strong>Товары:</strong></p>
                                             <ul>
-                                                {% for item in order.items.all %}
-                                                    <li>{{ item.product_name }} x{{ item.quantity }}</li>
-                                                {% endfor %}
+                                                {% with items=order.items.all %}
+                                                    {% if items %}
+                                                        {% regroup items by product_name as product_list %}
+                                                        <ul style="list-style: none; padding: 0; margin: 0;">
+                                                        {% for product in product_list %}
+                                                            <li style="padding: 5px 0; border-bottom: 1px solid #eee;">
+                                                                <span style="font-weight: bold;">{{ product.grouper }}</span>
+                                                                <span style="float: right; color: #006241;">
+                                                            {{ product.list|length }} x {{ product.list.0.price }}$
+                                                            </span>
+                                                            </li>
+                                                        {% endfor %}
+                                                    </ul>
+                                                <div style="margin-top: 10px; padding-top: 10px; border-top: 2px solid #ddd; text-align: right;">
+                                                    <strong>Итого: {{ order.calculate_total }}$</strong>
+                                                </div>
+                                                {% else %}
+                                                    <p style="color: #999; font-style: italic;">Нет заказов</p>
+                                                {% endif %}
+                                            {% endwith %}
                                             </ul>
-                                            <p><strong>Сумма:</strong> ${{ order.calculate_total }}</p>
                                             <p><strong>Дата:</strong> {{ order.created_at|date:"d.m.Y H:i" }}</p>
                                         </div>
                                         <div>

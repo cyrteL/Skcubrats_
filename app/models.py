@@ -51,7 +51,7 @@ class OrderItem(models.Model):
 class Orders(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=20, default='new')
-    profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name='orders')
+    profile = models.IntegerField()
     def __str__(self):
         return f"Заказ {self.id} - {self.order_number}"
 

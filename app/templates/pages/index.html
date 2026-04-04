@@ -6,12 +6,13 @@
         <main>
             <div style="padding: 50px; font-family: 'Helvetica Neue', Arial, sans-serif; text-align: center;">
                 <h1 style="color: #006241;">Мои заказы</h1>
-                <p style="color: #666;">Всего заказов: {{ orders|length }}</p>
+                <p style="color: #666;">Всего заказов в нашей кофейне: {{ orders|length }}</p>
             </div>
 
             <div style="margin-top: 50px; display: flex; justify-content: center; gap: 30px; flex-wrap: wrap; padding: 0 20px;">
                 {% if orders and user.is_authenticated %}
                     {% for order in orders %}
+                        {% if order.profile == user.id or order.profile.user.id == user.id %}
                         <div style="background: #f5f5f5; border-radius: 12px; padding: 20px; width: 360px; transition: transform 0.3s; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
                             <div style="position: relative;">
                                 <span style="position: absolute; top: -5px; right: -5px; background:
@@ -60,6 +61,7 @@
                                 </span>
                             </div>
                         </div>
+                        {% endif %}
                     {% endfor %}
                 {% else %}
                     <p style="color: #999; font-size: 18px;">У вас нет заказов</p>

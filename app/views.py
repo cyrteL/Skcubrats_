@@ -78,11 +78,10 @@ def profile_page(request, username):
     return render(request, "pages/profile.html", context)
 
 def order_handler(request):
-    username= request.GET.get('username', '')
+    id = request.GET.get('username', '')
     products = request.GET.get('products', '')
-    profile = Profile.objects.get(user__username=username)
     order = Orders.objects.create(
-        profile=profile,
+        profile=id,
         status='new'
     )
     for item in products.split('W'):
