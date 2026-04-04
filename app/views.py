@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 from app.models import Profile
 from django.http import JsonResponse, HttpResponse
 from django.shortcuts import get_object_or_404
-from app.models import Orders
+from app.models import *
 import json
 
 from .forms import RegisterUserForm
@@ -30,7 +30,15 @@ def index_page(request):
     return render(request, "pages/index.html", context)
 
 
+def staff_page(request):
+    orders = Orders.objects.all()
+    ingredients = Ingredient.objects.all()
 
+    context = {
+        'active_orders': orders,
+        'ingredients': ingredients
+    }
+    return render(request, 'pages/staff.html', context)
 def menu_page(request):
     products = Product.objects.filter(is_active=True)
     return render(request, 'pages/menu.html', {'products': products})
