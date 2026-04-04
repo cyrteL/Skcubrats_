@@ -16,7 +16,7 @@
                 </li>
                 <li>
                     {% if user.is_authenticated %}
-                        <a href="/{{ user.username }}/" class="nav-link px-2 text-white">
+                        <a href="/profile/{{ user.username }}/" class="nav-link px-2 text-white">
                             Мой профиль
                         </a>
                     {% else %}

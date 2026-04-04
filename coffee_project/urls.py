@@ -27,4 +27,5 @@ urlpatterns = [
     path("accounts/", include("django.contrib.auth.urls")),
     path("accounts/register/", register_page, name="register"),
     path("menu/", menu_page, name="menu"),
+    path("profile/<str:username>/", profile_page, name="profile"),
 ]
