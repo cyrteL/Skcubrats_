@@ -7,7 +7,6 @@ from .forms import RegisterUserForm
 def index_page(request):
     return render(request, "pages/index.html")
 
-
 def register_page(request):
     if request.user.is_authenticated:
         return redirect("/")
