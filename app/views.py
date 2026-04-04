@@ -33,8 +33,16 @@ def register_page(request):
 def profile_page(request, username):
     user = get_object_or_404(User, username=username)
     profile, created = Profile.objects.get_or_create(user=user)
+
+    if request.method == "POST":
+        description = request.POST.get("description")
+        profile.description = description
+        profile.save()
+
+        return redirect("/", username=username)
+
     context = {
         "user": user,
-        "profile": profile
+        "profile": profile,
     }
     return render(request, "pages/profile.html", context)
