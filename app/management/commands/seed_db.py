@@ -85,6 +85,13 @@ class Command(BaseCommand):
                 "username": "barista_test",
                 "email": "barista@test.com",
                 "password": "Barista12345",
+                "is_staff": True,
+                "is_superuser": False,
+            },
+            {
+                "username": "user_test",
+                "email": "user@test.com",
+                "password": "User12345",
                 "is_staff": False,
                 "is_superuser": False,
             },
