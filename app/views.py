@@ -1,5 +1,8 @@
 from django.contrib.auth import login
-from django.shortcuts import redirect, render
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect, render, get_object_or_404
+from django.contrib.auth.models import User
+from app.models import Profile
 
 from .forms import RegisterUserForm
 
@@ -22,3 +25,13 @@ def register_page(request):
         form = RegisterUserForm()
 
     return render(request, "registration/register.html", {"form": form})
+
+@login_required
+def profile_page(request, username):
+    user = get_object_or_404(User, username=username)
+    profile, created = Profile.objects.get_or_create(user=user)
+    context = {
+        "user": user,
+        "profile": profile
+    }
+    return render(request, "pages/profile.html", context)

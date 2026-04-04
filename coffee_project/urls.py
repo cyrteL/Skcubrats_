@@ -19,11 +19,12 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 
-from app.views import index_page, register_page
+from app.views import index_page, register_page, profile_page
 
 urlpatterns = [
     path('', index_page, name='index'),
     path('admin/', admin.site.urls, name='admin'),
     path("accounts/", include("django.contrib.auth.urls")),
     path("accounts/register/", register_page, name="register"),
+    path("profile/<str:username>/", profile_page, name="profile"),
 ]
