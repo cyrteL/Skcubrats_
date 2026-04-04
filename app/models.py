@@ -50,7 +50,6 @@ class OrderItem(models.Model):
 
 class Orders(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
-    price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     status = models.CharField(max_length=20, default='new')
     profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name='orders')
     def __str__(self):
@@ -59,6 +58,4 @@ class Orders(models.Model):
     def calculate_total(self):
         """Метод для подсчета общей суммы заказа"""
         total = sum(item.price for item in self.items.all())
-        self.price = total
-        self.save()
         return total

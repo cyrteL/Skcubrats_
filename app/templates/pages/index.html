@@ -42,7 +42,7 @@
                                             {% endfor %}
                                         </ul>
                                         <div style="margin-top: 10px; padding-top: 10px; border-top: 2px solid #ddd; text-align: right;">
-                                            <strong>Итого: {{ order.price }}$</strong>
+                                            <strong>Итого: {{ order.calculate_total }}$</strong>
                                         </div>
                                     {% else %}
                                         <p style="color: #999; font-style: italic;">Нет товаров</p>

@@ -46,7 +46,7 @@
                                                     <li>{{ item.product_name }} x{{ item.quantity }}</li>
                                                 {% endfor %}
                                             </ul>
-                                            <p><strong>Сумма:</strong> ${{ order.price }}</p>
+                                            <p><strong>Сумма:</strong> ${{ order.calculate_total }}</p>
                                             <p><strong>Дата:</strong> {{ order.created_at|date:"d.m.Y H:i" }}</p>
                                         </div>
                                         <div>
