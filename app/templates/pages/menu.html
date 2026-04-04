@@ -7,13 +7,26 @@
             <div style="padding: 50px; font-family: 'Helvetica Neue', Arial, sans-serif; text-align: center;">
                 <h1 style="color: #006241;">Menu</h1>
                 <p style="color: #666; font-size: 18px; margin-top: 20px;">Welcome, {{request.user}}! Create your order.</p>
-                
+
+                <div id="order-summary" style="position: fixed; top: 20px; right: 20px; background: white; border: 2px solid #006241; border-radius: 12px; padding: 15px; min-width: 250px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                    <strong>Ваш заказ:</strong><br>
+                    <span id="selected-count">Выбрано: 0 товаров</span><br>
+                    <span id="selected-total">Сумма: $0</span>
+                </div>
+
                 <div style="margin-top: 50px; display: flex; justify-content: center; gap: 30px; flex-wrap: wrap;">
-                    
+
                     {% if products %}
                         {% for product in products %}
                             {% if product.is_active %}
-                                <div style="background: #f5f5f5; border-radius: 12px; padding: 20px; width: 280px; transition: transform 0.3s; text-align: left;">
+                                <div style="background: #f5f5f5; border-radius: 12px; padding: 20px; width: 280px; transition: transform 0.3s; text-align: left; position: relative;">
+                                    <input type="checkbox"
+                                           class="product-checkbox"
+                                           data-id="{{ product.id }}"
+                                           data-name="{{ product.name }}"
+                                           data-price="{{ product.price }}"
+                                           style="position: absolute; top: 15px; right: 15px; width: 20px; height: 20px; cursor: pointer;">
+
                                     <h3 style="color: #006241; margin-bottom: 15px;">{{ product.name }}</h3>
                                     {% if product.description %}
                                         <p style="color: #666; font-size: 14px; margin-bottom: 10px;">{{ product.description }}</p>
@@ -23,18 +36,61 @@
                             {% endif %}
                         {% endfor %}
                     {% else %}
-                        <p style="color: #999; font-size: 18px;">No products available at the moment.</p>
+                        <p style="color: #999; font-size: 18px;">Нет доступных продуктов</p>
                     {% endif %}
-                    
+
                 </div>
 
                 <div style="margin-top: 50px;">
-                    <button style="background-color: #006241; color: white; border: none; padding: 12px 30px; border-radius: 25px; font-size: 16px; cursor: pointer; transition: background-color 0.3s;">
-                        Place Your Order
+                    <button style="background-color: #006241; color: white; border: none; padding: 12px 30px; border-radius: 25px; font-size: 16px; cursor: pointer; transition: background-color 0.3s;" id="order">
+                        Заказать
                     </button>
                 </div>
             </div>
         </main>
     </div>
 </body>
+{% endblock %}
+
+{% block js_code %}
+function updateOrderSummary() {
+    const checkboxes = document.querySelectorAll('.product-checkbox:checked');
+    const selectedCount = checkboxes.length;
+
+    let total = 0;
+    checkboxes.forEach(checkbox => {
+        total += parseFloat(checkbox.dataset.price);
+    });
+
+    document.getElementById('selected-count').textContent = `Выбрано: ${selectedCount} товаров`;
+    document.getElementById('selected-total').textContent = `Сумма: $${total.toFixed(2)}`;
+}
+
+document.querySelectorAll('.product-checkbox').forEach(checkbox => {
+    checkbox.addEventListener('change', updateOrderSummary);
+});
+
+
+document.getElementById('order').onclick = function() {
+    const selectedProducts = document.querySelectorAll('.product-checkbox:checked');
+
+    if (selectedProducts.length === 0) {
+        alert('Пожалуйста, выберите хотя бы один товар!');
+        return;
+    }
+
+    let orderText = 'Ваш заказ:\n';
+    let total = 0;
+
+    selectedProducts.forEach(checkbox => {
+        const name = checkbox.dataset.name;
+        const price = parseFloat(checkbox.dataset.price);
+        orderText += `- ${name}: $${price}\n`;
+        total += price;
+    });
+
+    orderText += `\nИтого: $${total.toFixed(2)}\n\nСпасибо за заказ!`;
+    alert(orderText);
+
+};
 {% endblock %}
