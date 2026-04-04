@@ -11,6 +11,7 @@
                     <span id="selected-count">Выбрано: 0 товаров</span><br>
                     <span id="selected-total">Сумма: $0</span>
                 </div>
+                <input type="hidden" id="username" value="{{ request.user.username }}">
 
                 <div style="margin-top: 50px; display: flex; justify-content: center; gap: 30px; flex-wrap: wrap;">
 
@@ -79,15 +80,22 @@ document.getElementById('order').onclick = function() {
 
     let orderText = 'Ваш заказ:\n';
     let total = 0;
+    let productIds = [];
 
     selectedProducts.forEach(checkbox => {
         const name = checkbox.dataset.name;
         const price = parseFloat(checkbox.dataset.price);
+        const productId = checkbox.dataset.id;
         orderText += `- ${name}: $${price}\n`;
         total += price;
+        productIds.push(productId);
     });
 
-    orderText += `\nИтого: $${total.toFixed(2)}\n\nСпасибо за заказ!`;
+    let r = new XMLHttpRequest()
+    let url = "/api/create/order/?username="+document.getElementById('username').value+"&product_id="+productIds.join(',')
+    r.open("GET", url)
+    r.send()
+    orderText += `\nИтого: $${total.toFixed(2)}\n\nСпасибо за заказ!\n\n${url}\n${r.status}`;
     alert(orderText);
 
 };

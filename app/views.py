@@ -38,3 +38,7 @@ def profile_page(request, username):
         "profile": profile
     }
     return render(request, "pages/profile.html", context)
+
+def order_handler(request):
+    username= request.GET.get('username', '')
+    product_id = request.GET.get('product_id', '')
