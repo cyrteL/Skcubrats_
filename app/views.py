@@ -14,7 +14,6 @@ from .models import Product
 
 from app.models import Orders, Profile
 
-
 def index_page(request):
     orders = Orders.objects.all().order_by('-created_at')
     profiles = Profile.objects.all()
@@ -78,6 +77,7 @@ def profile_page(request, username):
 
 def balance_page(request):
     return render(request, "pages/balance.html")
+
 def order_handler(request):
     id = request.GET.get('username', '')
     products = request.GET.get('products', '')
@@ -97,9 +97,15 @@ def order_handler(request):
                     order=order
                 )
     order.calculate_total()
+    user = Profile.objects.get(user_id=id)
+    user.balance -= order.calculate_total()
+    user.save()
+
+    print(f"БАЛАНС ПОСЛЕ: {user.balance}")
     return JsonResponse({
         'status': 'success',
     }, status=200)
+
 
 
 @staff_member_required

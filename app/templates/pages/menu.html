@@ -17,7 +17,7 @@
                     </div>
                 </div>
                 <input type="hidden" id="username" value="{{ request.user.id }}">
-                <input type="hidden" id="user-balance" value="{{ user_balance|default:0 }}">
+                <input type="hidden" id="user-balance" value="{{ user.profile.balance }}">
 
                 <div style="margin-top: 50px; display: flex; justify-content: center; gap: 30px; flex-wrap: wrap;">
 
@@ -163,35 +163,6 @@ function showNotification(message, type = 'error') {
     }, 4000);
 }
 
-function checkBalance(total) {
-    return fetch('/api/check-balance/', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': getCookie('csrftoken')
-        },
-        body: JSON.stringify({
-            user_id: document.getElementById('username').value,
-            amount: total
-        })
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.has_sufficient_funds) {
-            return true;
-        } else {
-            const balance = parseFloat(data.balance).toFixed(2);
-            const needed = parseFloat(total).toFixed(2);
-            showNotification(`❌ Недостаточно средств! Ваш баланс: $${balance}. Нужно: $${needed}`, 'error');
-            return false;
-        }
-    })
-    .catch(error => {
-        showNotification('❌ Ошибка проверки баланса', 'error');
-        return false;
-    });
-}
-
 document.querySelectorAll('.btn-plus').forEach(button => {
     button.addEventListener('click', function() {
         const id = this.dataset.id;
@@ -219,26 +190,40 @@ document.getElementById('order').onclick = function() {
     }
 
     let total = 0;
-    let url = "/api/create/order/?username=" + document.getElementById('username').value + "&products="
     cartItems.forEach(item => {
-        url = url + `W${item.id}x${item.quantity}`
         total += item.price * item.quantity;
     });
 
-    checkBalance(total).then(hasFunds => {
-        if (hasFunds) {
-            let r = new XMLHttpRequest();
-            r.open("GET", url);
-            r.send();
+    // Просто берем баланс из скрытого поля и сравниваем
+    let userBalance = parseFloat(document.getElementById('user-balance').value);
 
-            showNotification(`✅ Заказ оформлен! Сумма: $${total.toFixed(2)}`, 'success');
+    if (userBalance < total) {
+        showNotification(`❌ Недостаточно средств! Ваш баланс: $${userBalance.toFixed(2)}. Нужно: $${total.toFixed(2)}`, 'error');
+        return;
+    }
 
-            cart = {};
-            document.querySelectorAll('[id^="quantity-"]').forEach(span => {
-                span.textContent = '0';
-            });
-            updateOrderSummary();
-        }
+    // Если баланс нормальный - оформляем заказ
+    let url = "/api/create/order/?username=" + document.getElementById('username').value + "&products="
+    cartItems.forEach(item => {
+        url = url + `W${item.id}x${item.quantity}`
     });
+
+    let r = new XMLHttpRequest();
+    r.open("GET", url);
+    r.send();
+
+    showNotification(`✅ Заказ оформлен! Сумма: $${total.toFixed(2)}`, 'success');
+
+    // Очищаем корзину
+    cart = {};
+    document.querySelectorAll('[id^="quantity-"]').forEach(span => {
+        span.textContent = '0';
+    });
+    updateOrderSummary();
+
+    // Обновляем баланс на странице (можно перезагрузить или обновить через AJAX)
+    setTimeout(() => {
+        location.reload();
+    }, 1500);
 };
 {% endblock %}
