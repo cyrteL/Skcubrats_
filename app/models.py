@@ -36,8 +36,13 @@ class Profile(models.Model):
     user = models.OneToOneField(to=User, on_delete=models.CASCADE)
     name = models.CharField(max_length=20)
     description = models.TextField(blank=True)
+    balance = models.DecimalField(max_digits=10, decimal_places=2,  default=0)
     def __str__(self):
         return self.user.username
+
+    def update_balance(self, money):
+        self.balance += money
+        self.save()
 
 
 class OrderItem(models.Model):
