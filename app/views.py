@@ -1,12 +1,12 @@
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, render, get_object_or_404
-from django.contrib.auth.models import User
-from app.models import Profile
-from django.http import JsonResponse, HttpResponse
+from django.shortcuts import redirect, render
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
-from app.models import Orders, OrderItem
 from app.models import *
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+from django.contrib.admin.views.decorators import staff_member_required
 import json
 
 from .forms import RegisterUserForm
@@ -99,3 +99,22 @@ def order_handler(request):
     return JsonResponse({
         'status': 'success',
     }, status=200)
+
+
+@staff_member_required
+@require_POST
+@csrf_exempt
+def update_order_status(request, order_id):
+    try:
+        data = json.loads(request.body)
+        new_status = data.get('status')
+
+        order = Orders.objects.get(id=order_id)
+        order.status = new_status
+        order.save()
+
+        return JsonResponse({'success': True, 'status': new_status})
+    except Orders.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Заказ не найден'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)

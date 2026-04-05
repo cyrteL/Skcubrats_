@@ -93,14 +93,30 @@
                                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
                                         <div>
                                             <h3 style="color: #006241;">Заказ #{{ order.id }}</h3>
-                                            <p><strong>Клиент:</strong> {{ order.user.username }}</p>
+                                            <p><strong>Клиент:</strong> {{ order.profile }}</p>
                                             <p><strong>Товары:</strong></p>
                                             <ul>
-                                                {% for item in order.items.all %}
-                                                    <li>{{ item.product.name }} x{{ item.quantity }}</li>
-                                                {% endfor %}
+                                                {% with items=order.items.all %}
+                                                    {% if items %}
+                                                        {% regroup items by product_name as product_list %}
+                                                        <ul style="list-style: none; padding: 0; margin: 0;">
+                                                        {% for product in product_list %}
+                                                            <li style="padding: 5px 0; border-bottom: 1px solid #eee;">
+                                                                <span style="font-weight: bold;">{{ product.grouper }}</span>
+                                                                <span style="float: right; color: #006241;">
+                                                            {{ product.list|length }} x {{ product.list.0.price }}$
+                                                            </span>
+                                                            </li>
+                                                        {% endfor %}
+                                                    </ul>
+                                                <div style="margin-top: 10px; padding-top: 10px; border-top: 2px solid #ddd; text-align: right;">
+                                                    <strong>Итого: {{ order.calculate_total }}$</strong>
+                                                </div>
+                                                {% else %}
+                                                    <p style="color: #999; font-style: italic;">Нет заказов</p>
+                                                {% endif %}
+                                            {% endwith %}
                                             </ul>
-                                            <p><strong>Сумма:</strong> ${{ order.total_price }}</p>
                                             <p><strong>Дата:</strong> {{ order.created_at|date:"d.m.Y H:i" }}</p>
                                             <p><strong>Статус:</strong>
                                                 <span style="background:
@@ -108,7 +124,9 @@
                                                     {% elif order.status == 'cancelled' %}#ff0000
                                                     {% else %}#999{% endif %};
                                                     color: white; padding: 2px 8px; border-radius: 12px; font-size: 12px;">
-                                                    {{ order.status }}
+                                                    {% if order.status == 'completed' %}Завершен
+                                                    {% elif order.status == 'cancelled' %}Отменен
+                                                    {% else %}{{ order.status }}{% endif %}
                                                 </span>
                                             </p>
                                         </div>
@@ -126,6 +144,21 @@
 </body>
 
 <script>
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', function() {
             const tabId = this.dataset.tab;
@@ -160,7 +193,7 @@
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    'X-CSRFToken': getCookie('csrftoken')
                 },
                 body: JSON.stringify({ status: newStatus })
             })
@@ -170,8 +203,11 @@
                     alert('Статус заказа обновлен');
                     location.reload();
                 } else {
-                    alert('Ошибка обновления статуса');
+                    alert('Ошибка обновления статуса: ' + (data.error || 'Неизвестная ошибка'));
                 }
+            })
+            .catch(error => {
+                alert('Ошибка запроса: ' + error);
             });
         });
     });

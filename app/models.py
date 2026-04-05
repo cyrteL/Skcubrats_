@@ -50,7 +50,15 @@ class OrderItem(models.Model):
 
 class Orders(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
-    status = models.CharField(max_length=20, default='new')
+    STATUS_CHOICES = [
+        ('new', 'new'),
+        ('inProgress', 'inProgress'),
+        ('ready', 'ready'),
+        ('completed', 'completed'),
+        ('cancelled', 'cancelled'),
+    ]
+
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='new')
     profile = models.IntegerField()
     def __str__(self):
         return f"Заказ {self.id} - {self.order_number}"
