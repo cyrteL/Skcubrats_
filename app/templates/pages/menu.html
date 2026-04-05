@@ -194,7 +194,7 @@ document.getElementById('order').onclick = function() {
         total += item.price * item.quantity;
     });
 
-    // Просто берем баланс из скрытого поля и сравниваем
+
     let userBalance = parseFloat(document.getElementById('user-balance').value);
 
     if (userBalance < total) {
@@ -202,7 +202,6 @@ document.getElementById('order').onclick = function() {
         return;
     }
 
-    // Если баланс нормальный - оформляем заказ
     let url = "/api/create/order/?username=" + document.getElementById('username').value + "&products="
     cartItems.forEach(item => {
         url = url + `W${item.id}x${item.quantity}`
@@ -214,14 +213,12 @@ document.getElementById('order').onclick = function() {
 
     showNotification(`✅ Заказ оформлен! Сумма: $${total.toFixed(2)}`, 'success');
 
-    // Очищаем корзину
     cart = {};
     document.querySelectorAll('[id^="quantity-"]').forEach(span => {
         span.textContent = '0';
     });
     updateOrderSummary();
 
-    // Обновляем баланс на странице (можно перезагрузить или обновить через AJAX)
     setTimeout(() => {
         location.reload();
     }, 1500);
