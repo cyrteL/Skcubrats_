@@ -6,6 +6,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
+        ('app', '0010_merge_20260405_1207'),
         ('app', '0010_merge_20260405_1153'),
     ]
 

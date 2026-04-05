@@ -229,19 +229,32 @@
                 <div class="form-group">
                     <label class="section-title">Последние заказы</label>
                     <div class="order-history">
-                        {% if orders %}
-                            {% for order in orders %}
-                            <div class="order-item">
-                                <div>
-                                    <div class="order-info">{{ order.title }}</div>
-                                    <div class="order-date">{{ order.date|date:"d M Y" }}</div>
+                        {% if last_orders %}
+                    <div class="order-history">
+                        {% for order in last_orders %}
+                        <div class="order-item">
+                            <div style="flex: 2;">
+                                <div class="order-info">
+                                    Заказ №{{ order.id }}
+                                    <span style="font-size: 12px; font-weight: normal; margin-left: 10px;">
+                                        {% if order.status == 'new' %}🆕 Новый
+                                        {% elif order.status == 'inProgress' %}⏳ В процессе
+                                        {% elif order.status == 'ready' %}✅ Готов
+                                        {% elif order.status == 'completed' %}✔️ Завершён
+                                        {% elif order.status == 'cancelled' %}❌ Отменён
+                                        {% else %}{{ order.get_status_display }}
+                                        {% endif %}
+                                    </span>
                                 </div>
-                                <div class="order-price">{{ order.price }} ₽</div>
+                                <div class="order-date">{{ order.created_at|date:"d.m.Y H:i" }}</div>
                             </div>
-                            {% endfor %}
-                        {% else %}
-                            <p class="empty-orders">У вас пока нет совершенных заказов.</p>
-                        {% endif %}
+                            <div class="order-price">{{ order.calculate_total|floatformat:2 }} $</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="empty-orders">У вас пока нет заказов.</p>
+                {% endif %}
                     </div>
                 </div>
 
