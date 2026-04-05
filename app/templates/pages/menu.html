@@ -16,7 +16,8 @@
                         <span id="selected-total" style="font-weight: bold; color: #006241;">Сумма: $0</span>
                     </div>
                 </div>
-                <input type="hidden" id="username" value="{{ request.user.id}}">
+                <input type="hidden" id="username" value="{{ request.user.id }}">
+                <input type="hidden" id="user-balance" value="{{ user_balance|default:0 }}">
 
                 <div style="margin-top: 50px; display: flex; justify-content: center; gap: 30px; flex-wrap: wrap;">
 
@@ -113,6 +114,84 @@ function removeFromCart(productId) {
     updateOrderSummary();
 }
 
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function showNotification(message, type = 'error') {
+    let notificationDiv = document.getElementById('notification');
+
+    if (!notificationDiv) {
+        notificationDiv = document.createElement('div');
+        notificationDiv.id = 'notification';
+        notificationDiv.style.cssText = `
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: ${type === 'error' ? '#ff4444' : '#006241'};
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 10000;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            display: none;
+            text-align: center;
+            white-space: nowrap;
+        `;
+        document.body.appendChild(notificationDiv);
+    }
+
+    notificationDiv.textContent = message;
+    notificationDiv.style.display = 'block';
+    notificationDiv.style.background = type === 'error' ? '#ff4444' : '#006241';
+
+    setTimeout(() => {
+        notificationDiv.style.display = 'none';
+    }, 4000);
+}
+
+function checkBalance(total) {
+    return fetch('/api/check-balance/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({
+            user_id: document.getElementById('username').value,
+            amount: total
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.has_sufficient_funds) {
+            return true;
+        } else {
+            const balance = parseFloat(data.balance).toFixed(2);
+            const needed = parseFloat(total).toFixed(2);
+            showNotification(`❌ Недостаточно средств! Ваш баланс: $${balance}. Нужно: $${needed}`, 'error');
+            return false;
+        }
+    })
+    .catch(error => {
+        showNotification('❌ Ошибка проверки баланса', 'error');
+        return false;
+    });
+}
+
 document.querySelectorAll('.btn-plus').forEach(button => {
     button.addEventListener('click', function() {
         const id = this.dataset.id;
@@ -135,31 +214,31 @@ document.getElementById('order').onclick = function() {
     const cartItems = Object.values(cart);
 
     if (cartItems.length === 0) {
-        alert('Пожалуйста, выберите хотя бы один товар!');
+        showNotification('⚠️ Корзина пуста! Добавьте товары', 'error');
         return;
     }
 
-    let orderText = 'Ваш заказ:\n';
     let total = 0;
-    let productIds = [];
     let url = "/api/create/order/?username=" + document.getElementById('username').value + "&products="
     cartItems.forEach(item => {
-        orderText += `- ${item.name}: $${item.price} x ${item.quantity} = $${(item.price * item.quantity).toFixed(2)}\n`;
         url = url + `W${item.id}x${item.quantity}`
         total += item.price * item.quantity;
     });
 
-    let r = new XMLHttpRequest();
-    r.open("GET", url);
-    r.send();
+    checkBalance(total).then(hasFunds => {
+        if (hasFunds) {
+            let r = new XMLHttpRequest();
+            r.open("GET", url);
+            r.send();
 
-    orderText += `\nИтого: $${total.toFixed(2)}\n\nСпасибо за заказ!`;
-    alert(orderText);
+            showNotification(`✅ Заказ оформлен! Сумма: $${total.toFixed(2)}`, 'success');
 
-    cart = {};
-    document.querySelectorAll('[id^="quantity-"]').forEach(span => {
-        span.textContent = '0';
+            cart = {};
+            document.querySelectorAll('[id^="quantity-"]').forEach(span => {
+                span.textContent = '0';
+            });
+            updateOrderSummary();
+        }
     });
-    updateOrderSummary();
 };
 {% endblock %}
