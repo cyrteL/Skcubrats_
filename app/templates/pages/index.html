@@ -65,3 +65,176 @@
     </div>
 </body>
 {% endblock %}
+
+{% block js_code %}
+let cart = {};
+
+function updateOrderSummary() {
+    let totalItems = 0;
+    let totalSum = 0;
+    let cartHtml = '';
+
+    for (let id in cart) {
+        const item = cart[id];
+        totalItems += item.quantity;
+        totalSum += item.price * item.quantity;
+        cartHtml += `
+            <div style="display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px;">
+                <span>${item.name} x${item.quantity}</span>
+                <span>$${(item.price * item.quantity).toFixed(2)}</span>
+            </div>
+        `;
+    }
+
+    document.getElementById('cart-items').innerHTML = cartHtml || '<div style="color: #999;">Корзина пуста</div>';
+    document.getElementById('selected-count').textContent = `Выбрано: ${totalItems} товаров`;
+    document.getElementById('selected-total').textContent = `Сумма: $${totalSum.toFixed(2)}`;
+}
+
+function updateProductQuantityDisplay(productId) {
+    const quantitySpan = document.getElementById(`quantity-${productId}`);
+    if (quantitySpan) {
+        quantitySpan.textContent = cart[productId] ? cart[productId].quantity : 0;
+    }
+}
+
+function addToCart(productId, productName, productPrice) {
+    if (cart[productId]) {
+        cart[productId].quantity++;
+    } else {
+        cart[productId] = {
+            id: productId,
+            name: productName,
+            price: parseFloat(productPrice),
+            quantity: 1
+        };
+    }
+    updateProductQuantityDisplay(productId);
+    updateOrderSummary();
+}
+
+function removeFromCart(productId) {
+    if (cart[productId]) {
+        cart[productId].quantity--;
+        if (cart[productId].quantity <= 0) {
+            delete cart[productId];
+        }
+    }
+    updateProductQuantityDisplay(productId);
+    updateOrderSummary();
+}
+
+document.querySelectorAll('.btn-plus').forEach(button => {
+    button.addEventListener('click', function() {
+        const id = this.dataset.id;
+        const name = this.dataset.name;
+        const price = this.dataset.price;
+        addToCart(id, name, price);
+    });
+});
+
+document.querySelectorAll('.btn-minus').forEach(button => {
+    button.addEventListener('click', function() {
+        const id = this.dataset.id;
+        if (cart[id] && cart[id].quantity > 0) {
+            removeFromCart(id);
+        }
+    });
+});
+
+document.getElementById('order').onclick = function() {
+    const cartItems = Object.values(cart);
+
+    if (cartItems.length === 0) {
+        alert('Пожалуйста, выберите хотя бы один товар!');
+        return;
+    }
+
+    let total = 0;
+    let url = "/api/create/order/?username=" + document.getElementById('username').value + "&products="
+    cartItems.forEach(item => {
+        url = url + `W${item.id}x${item.quantity}`
+        total += item.price * item.quantity;
+    });
+
+    fetch(url, {
+        method: 'GET',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            alert(`Заказ оформлен! Сумма: $${total.toFixed(2)}`);
+            cart = {};
+            document.querySelectorAll('[id^="quantity-"]').forEach(span => {
+                span.textContent = '0';
+            });
+            updateOrderSummary();
+        } else {
+            alert('Ошибка при оформлении заказа');
+        }
+    })
+    .catch(error => {
+        alert('Ошибка запроса: ' + error);
+    });
+};
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function pollUserOrders() {
+    const userId = document.getElementById('username').value;
+    if (!userId) return;
+
+    fetch(`/poll/user-orders/?user_id=${userId}`)
+        .then(response => response.json())
+        .then(data => {
+            let statusDiv = document.getElementById('user-orders-status');
+
+            if (!statusDiv && data.orders && data.orders.length > 0) {
+                statusDiv = document.createElement('div');
+                statusDiv.id = 'user-orders-status';
+                statusDiv.style.cssText = 'position: fixed; bottom: 20px; left: 20px; background: white; border: 2px solid #006241; border-radius: 12px; padding: 15px; font-size: 14px; z-index: 9999; max-width: 300px;';
+                document.body.appendChild(statusDiv);
+            }
+
+            if (statusDiv && data.orders && data.orders.length > 0) {
+                let html = '<strong style="color: #006241;">Ваши заказы:</strong><br>';
+                data.orders.slice(0, 3).forEach(order => {
+                    let statusColor = '#006241';
+                    if (order.status === 'ready') statusColor = '#16a300';
+                    if (order.status === 'completed') statusColor = '#9d00ff';
+                    if (order.status === 'cancelled') statusColor = '#ff0000';
+
+                    html += `
+                        <div style="margin-top: 10px; padding: 8px; border-top: 1px solid #eee;">
+                            <strong>Заказ #${order.id}</strong><br>
+                            Статус: <span style="color: ${statusColor}; font-weight: bold;">${order.status_text}</span><br>
+                            Сумма: $${order.total}<br>
+                            <small>${order.created_at}</small>
+                        </div>
+                    `;
+                });
+                statusDiv.innerHTML = html;
+            }
+        })
+        .catch(error => console.error('Polling user orders error:', error));
+}
+
+setInterval(pollUserOrders, 5000);
+pollUserOrders();
+{% endblock %}

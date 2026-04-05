@@ -119,3 +119,95 @@ def update_order_status(request, order_id):
         return JsonResponse({'success': False, 'error': 'Заказ не найден'}, status=404)
     except Exception as e:
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+def poll_active_orders(request):
+    active_orders = Orders.objects.filter(status__in=['new', 'inProgress', 'ready']).order_by('-created_at')
+
+    orders_data = []
+    for order in active_orders:
+        items = []
+        for item in order.items.all():
+            items.append({
+                'name': item.product_name,
+                'price': float(item.price),
+                'quantity': getattr(item, 'quantity', 1)
+            })
+        orders_data.append({
+            'id': order.id,
+            'profile': str(order.profile),
+            'created_at': order.created_at.strftime("%d.%m.%Y %H:%M"),
+            'status': order.status,
+            'items': items,
+            'total': float(order.calculate_total()) if hasattr(order, 'calculate_total') else 0
+        })
+
+    return JsonResponse({
+        'active_orders': orders_data,
+        'count': len(orders_data)
+    })
+
+
+def poll_completed_orders(request):
+    completed_orders = Orders.objects.filter(status__in=['completed', 'cancelled']).order_by('-created_at')
+
+    orders_data = []
+    for order in completed_orders:
+        items = []
+        for item in order.items.all():
+            items.append({
+                'name': item.product_name,
+                'price': float(item.price),
+                'quantity': getattr(item, 'quantity', 1)
+            })
+        orders_data.append({
+            'id': order.id,
+            'profile': str(order.profile),
+            'created_at': order.created_at.strftime("%d.%m.%Y %H:%M"),
+            'status': order.status,
+            'items': items,
+            'total': float(order.calculate_total()) if hasattr(order, 'calculate_total') else 0
+        })
+
+    return JsonResponse({
+        'completed_orders': orders_data,
+        'count': len(orders_data)
+    })
+
+
+def poll_user_orders(request):
+    user_id = request.GET.get('user_id')
+    if not user_id:
+        return JsonResponse({'error': 'No user_id'}, status=400)
+
+    user_orders = Orders.objects.filter(profile_id=user_id).order_by('-created_at')
+
+    orders_data = []
+    for order in user_orders:
+        items = []
+        for item in order.items.all():
+            items.append({
+                'name': item.product_name,
+                'price': float(item.price),
+                'quantity': getattr(item, 'quantity', 1)
+            })
+        orders_data.append({
+            'id': order.id,
+            'profile': str(order.profile),
+            'created_at': order.created_at.strftime("%d.%m.%Y %H:%M"),
+            'status': order.status,
+            'status_text': {
+                'new': 'Новый',
+                'inProgress': 'В процессе',
+                'ready': 'Готов',
+                'completed': 'Завершен',
+                'cancelled': 'Отменен'
+            }.get(order.status, order.status),
+            'items': items,
+            'total': float(order.calculate_total()) if hasattr(order, 'calculate_total') else 0
+        })
+
+    return JsonResponse({
+        'orders': orders_data,
+        'count': len(orders_data)
+    })

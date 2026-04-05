@@ -32,5 +32,8 @@ urlpatterns = [
     path("staff/", staff_page, name="staff"),
     path("balance/", balance_page, name="balance"),
     path('api/order/<int:order_id>/update-status/', update_order_status, name='update_order_status'),
+    path('poll/active-orders/', poll_active_orders, name='poll_active_orders'),
+    path('poll/completed-orders/', poll_completed_orders, name='poll_completed_orders'),
+    path('poll/user-orders/', poll_user_orders, name='poll_user_orders'),
 
     ]
