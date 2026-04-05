@@ -78,32 +78,89 @@ def profile_page(request, username):
 def balance_page(request):
     return render(request, "pages/balance.html")
 
+
 def order_handler(request):
     id = request.GET.get('username', '')
     products = request.GET.get('products', '')
+
+    missing_ingredients = {}
+    product_quantities = {}
+
+    for item in products.split('W'):
+        if item and 'x' in item:
+            product_id = int(item.split('x')[0])
+            quantity = int(item.split('x')[1])
+            product_quantities[product_id] = product_quantities.get(product_id, 0) + quantity
+
+    for product_id, quantity in product_quantities.items():
+        product = Product.objects.get(id=product_id)
+        recipe_items = RecipeItem.objects.filter(product=product)
+
+        for recipe in recipe_items:
+            ingredient = recipe.ingredient
+            needed_amount = recipe.amount * quantity
+
+            if ingredient.quantity < needed_amount:
+                missing_ingredients[ingredient.name] = {
+                    'available': float(ingredient.quantity),
+                    'needed': float(needed_amount)
+                }
+
+
+    if missing_ingredients:
+        order = Orders.objects.create(
+            profile=id,
+            status='new'
+        )
+        return JsonResponse({
+            'status': 'error',
+            'error': 'missing_ingredients',
+            'missing_ingredients': missing_ingredients
+        }, status=400)
+
+    profile = Profile.objects.get(id=id)
+    total = 0
+
+    for product_id, quantity in product_quantities.items():
+        product = Product.objects.get(id=product_id)
+        total += product.price * quantity
+
+    if profile.balance < total:
+        return JsonResponse({
+            'status': 'error',
+            'error': 'insufficient_funds',
+            'balance': float(profile.balance),
+            'needed': float(total)
+        }, status=400)
+
     order = Orders.objects.create(
         profile=id,
         status='new'
     )
-    for item in products.split('W'):
-        if item and 'x' in item:
-            product_id = item.split('x')[0]
-            quantity = int(item.split('x')[1])
-            product = Product.objects.get(id=product_id)
-            for _ in range(quantity):
-                OrderItem.objects.create(
-                    product_name=product.name,
-                    price=product.price,
-                    order=order
-                )
-    order.calculate_total()
-    user = Profile.objects.get(user_id=id)
-    user.balance -= order.calculate_total()
-    user.save()
 
-    print(f"БАЛАНС ПОСЛЕ: {user.balance}")
+    for product_id, quantity in product_quantities.items():
+        product = Product.objects.get(id=product_id)
+
+        for _ in range(quantity):
+            OrderItem.objects.create(
+                product_name=product.name,
+                price=product.price,
+                order=order
+            )
+
+        recipe_items = RecipeItem.objects.filter(product=product)
+        for recipe in recipe_items:
+            ingredient = recipe.ingredient
+            ingredient.quantity -= recipe.amount * quantity
+            ingredient.save()
+
+    profile.balance -= total
+    profile.save()
+
     return JsonResponse({
         'status': 'success',
+        'total': float(total),
+        'new_balance': float(profile.balance)
     }, status=200)
 
 
