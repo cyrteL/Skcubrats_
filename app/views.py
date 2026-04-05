@@ -12,7 +12,6 @@ import json
 from .forms import RegisterUserForm
 from .models import Product
 
-
 from app.models import Orders, Profile
 
 
