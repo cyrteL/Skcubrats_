@@ -77,6 +77,8 @@ def profile_page(request, username):
     }
     return render(request, "pages/profile.html", context)
 
+def balance_page(request):
+    return render(request, "pages/balance.html")
 def order_handler(request):
     id = request.GET.get('username', '')
     products = request.GET.get('products', '')

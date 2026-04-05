@@ -65,6 +65,51 @@
         color: var(--sb-accent);
     }
 
+    .balance-block {
+        margin-top: 30px;
+        padding: 15px 20px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 16px;
+        text-align: center;
+    }
+
+    .balance-label {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        opacity: 0.7;
+        margin-bottom: 5px;
+    }
+
+    .balance-amount {
+        font-size: 28px;
+        font-weight: 800;
+        color: var(--sb-accent);
+    }
+
+    .balance-currency {
+        font-size: 14px;
+        margin-left: 5px;
+    }
+
+    .btn-balance {
+        display: inline-block;
+        background: var(--sb-green);
+        color: white;
+        text-decoration: none;
+        padding: 8px 20px;
+        border-radius: 50px;
+        font-size: 13px;
+        font-weight: 600;
+        margin-top: 12px;
+        transition: 0.3s;
+    }
+
+    .btn-balance:hover {
+        background: var(--sb-accent);
+        color: var(--sb-dark);
+    }
+
     .form-content { padding: 50px 70px; }
 
     h1 { font-size: 28px; color: var(--sb-dark); margin-bottom: 30px; font-weight: 800; }
@@ -162,6 +207,12 @@
                 <svg viewBox="0 0 100 100"><path d="M50 0C22.4 0 0 22.4 0 50s22.4 50 50 50 50-22.4 50-50S77.6 0 50 0zm0 94.1c-24.4 0-44.1-19.7-44.1-44.1S25.6 5.9 50 5.9 94.1 25.6 94.1 50 74.4 94.1 50 94.1z"/><circle cx="50" cy="50" r="38"/></svg>
             </div>
             <div class="user-nickname">@{{ user.username }}</div>
+
+            <div class="balance-block">
+                <div class="balance-label">Ваш баланс</div>
+                <div class="balance-amount">{{ profile.balance|default:"0" }}<span class="balance-currency">₽</span></div>
+                <a href="/balance/" class="btn-balance">Пополнить</a>
+            </div>
         </aside>
 
         <main class="form-content">

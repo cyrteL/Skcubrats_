@@ -30,6 +30,7 @@ urlpatterns = [
     path("profile/<str:username>/", profile_page, name="profile"),
     path("api/create/order/", order_handler, name="order_handler"),
     path("staff/", staff_page, name="staff"),
+    path("balance/", balance_page, name="balance"),
     path('api/order/<int:order_id>/update-status/', update_order_status, name='update_order_status'),
 
     ]
