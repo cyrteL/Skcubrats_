@@ -149,7 +149,9 @@ function showNotification(message, type = 'error') {
             box-shadow: 0 4px 15px rgba(0,0,0,0.2);
             display: none;
             text-align: center;
-            white-space: nowrap;
+            max-width: 400px;
+            white-space: normal;
+            word-wrap: break-word;
         `;
         document.body.appendChild(notificationDiv);
     }
@@ -160,7 +162,7 @@ function showNotification(message, type = 'error') {
 
     setTimeout(() => {
         notificationDiv.style.display = 'none';
-    }, 4000);
+    }, 5000);
 }
 
 document.querySelectorAll('.btn-plus').forEach(button => {
@@ -194,11 +196,10 @@ document.getElementById('order').onclick = function() {
         total += item.price * item.quantity;
     });
 
-
     let userBalance = parseFloat(document.getElementById('user-balance').value);
 
     if (userBalance < total) {
-        showNotification(`❌ Недостаточно средств! Ваш баланс: $${userBalance.toFixed(2)}. Нужно: $${total.toFixed(2)}`, 'error');
+        showNotification(`Недостаточно средств! Ваш баланс: $${userBalance.toFixed(2)}. Нужно: $${total.toFixed(2)}`, 'error');
         return;
     }
 
@@ -209,18 +210,35 @@ document.getElementById('order').onclick = function() {
 
     let r = new XMLHttpRequest();
     r.open("GET", url);
+
+    r.onload = function() {
+        try {
+            const response = JSON.parse(r.responseText);
+
+            if (r.status === 200) {
+                showNotification(`${response.message || 'Заказ оформлен!'}`, 'success');
+
+                cart = {};
+                document.querySelectorAll('[id^="quantity-"]').forEach(span => {
+                    span.textContent = '0';
+                });
+                updateOrderSummary();
+
+                setTimeout(() => {
+                    location.reload();
+                }, 2000);
+            } else {
+                showNotification(`${response.message || 'Ошибка при оформлении заказа'}`, 'error');
+            }
+        } catch (e) {
+            showNotification('Произошла ошибка при обработке заказа', 'error');
+        }
+    };
+
+    r.onerror = function() {
+        showNotification('Ошибка соединения с сервером', 'error');
+    };
+
     r.send();
-
-    showNotification(`✅ Заказ оформлен! Сумма: $${total.toFixed(2)}`, 'success');
-
-    cart = {};
-    document.querySelectorAll('[id^="quantity-"]').forEach(span => {
-        span.textContent = '0';
-    });
-    updateOrderSummary();
-
-    setTimeout(() => {
-        location.reload();
-    }, 1500);
 };
 {% endblock %}

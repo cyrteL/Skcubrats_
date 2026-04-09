@@ -6,7 +6,7 @@
         <main>
             <div style="padding: 50px; font-family: 'Helvetica Neue', Arial, sans-serif;">
                 <h1 style="color: #006241; text-align: center;">Панель управления</h1>
-
+                <a href="ingredients/" style="background-color: #006241; color: white; text-decoration: none; padding: 10px 20px; border-radius: 25px; font-size: 14px; transition: background-color 0.3s;">Управление ингредиентами</a>
                 <div style="display: flex; justify-content: center; gap: 10px; margin: 30px 0;">
                     <button class="tab-btn active" data-tab="ingredients" style="background: #006241; color: white; border: none; padding: 10px 20px; border-radius: 25px; cursor: pointer;">Ингредиенты</button>
                     <button class="tab-btn" data-tab="active" style="background: #f5f5f5; color: #006241; border: 1px solid #006241; padding: 10px 20px; border-radius: 25px; cursor: pointer;">Активные заказы <span id="active-count" style="background: #006241; color: white; border-radius: 50%; padding: 2px 8px; margin-left: 5px; font-size: 12px;">{{ active_orders|length }}</span></button>

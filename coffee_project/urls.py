@@ -35,5 +35,9 @@ urlpatterns = [
     path('poll/active-orders/', poll_active_orders, name='poll_active_orders'),
     path('poll/completed-orders/', poll_completed_orders, name='poll_completed_orders'),
     path('poll/user-orders/', poll_user_orders, name='poll_user_orders'),
-
+    path('staff/ingredients/', staff_ingredients_page, name='ingredients'),
+    path('api/ingredients/', get_ingredients, name='get_ingredients'),
+    path('api/ingredient/create/', create_ingredient, name='create_ingredient'),
+    path('api/ingredient/<int:ingredient_id>/update/', update_ingredient, name='update_ingredient'),
+    path('api/ingredient/<int:ingredient_id>/delete/', delete_ingredient, name='delete_ingredient'),
     ]

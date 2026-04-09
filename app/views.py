@@ -7,6 +7,7 @@ from app.models import *
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.contrib.admin.views.decorators import staff_member_required
+from django.views.decorators.http import require_http_methods
 import json
 
 from .forms import RegisterUserForm
@@ -82,28 +83,97 @@ def balance_page(request):
 def order_handler(request):
     id = request.GET.get('username', '')
     products = request.GET.get('products', '')
+
     order = Orders.objects.create(
         profile=id,
         status='new'
     )
+
+    ingredients_needed = {}
+
     for item in products.split('W'):
         if item and 'x' in item:
             product_id = item.split('x')[0]
             quantity = int(item.split('x')[1])
             product = Product.objects.get(id=product_id)
+
+            recipe_items = RecipeItem.objects.filter(product=product)
+
+            for recipe_item in recipe_items:
+                ingredient = recipe_item.ingredient
+                required_amount = recipe_item.amount * quantity
+
+                if ingredient.id in ingredients_needed:
+                    ingredients_needed[ingredient.id]['amount'] += required_amount
+                else:
+                    ingredients_needed[ingredient.id] = {
+                        'ingredient': ingredient,
+                        'amount': required_amount
+                    }
+
+    for ingredient_data in ingredients_needed.values():
+        ingredient = ingredient_data['ingredient']
+        required_amount = ingredient_data['amount']
+
+        if ingredient.quantity < required_amount:
+            order.delete()
+            return JsonResponse({
+                'status': 'error',
+                'message': f'Недостаточно ингредиента "{ingredient.name}". Закажите другой продукт. Приносим извинения за предоставленные неудобства.'
+            }, status=400)
+
+    for item in products.split('W'):
+        if item and 'x' in item:
+            product_id = item.split('x')[0]
+            quantity = int(item.split('x')[1])
+            product = Product.objects.get(id=product_id)
+
             for _ in range(quantity):
                 OrderItem.objects.create(
                     product_name=product.name,
                     price=product.price,
                     order=order
                 )
-    order.calculate_total()
+
+            recipe_items = RecipeItem.objects.filter(product=product)
+            for recipe_item in recipe_items:
+                ingredient = recipe_item.ingredient
+                required_amount = recipe_item.amount * quantity
+
+                ingredient.quantity -= required_amount
+                ingredient.save()
+
+    total_amount = order.calculate_total()
     user = Profile.objects.get(user_id=id)
-    user.balance -= order.calculate_total()
+
+    if user.balance < total_amount:
+        for item in products.split('W'):
+            if item and 'x' in item:
+                product_id = item.split('x')[0]
+                quantity = int(item.split('x')[1])
+                product = Product.objects.get(id=product_id)
+
+                recipe_items = RecipeItem.objects.filter(product=product)
+                for recipe_item in recipe_items:
+                    ingredient = recipe_item.ingredient
+                    required_amount = recipe_item.amount * quantity
+
+                    ingredient.quantity += required_amount
+                    ingredient.save()
+
+        order.delete()
+        return JsonResponse({
+            'status': 'error',
+            'message': f'Недостаточно средств на балансе. Баланс: ${user.balance:.2f}, сумма заказа: ${total_amount:.2f}'
+        }, status=400)
+
+    user.balance -= total_amount
     user.save()
 
     return JsonResponse({
         'status': 'success',
+        'message': f'Заказ успешно оформлен! Сумма: ${total_amount:.2f}',
+        'order_id': order.id
     }, status=200)
 
 
@@ -218,3 +288,66 @@ def poll_user_orders(request):
         'orders': orders_data,
         'count': len(orders_data)
     })
+@staff_member_required
+def staff_ingredients_page(request):
+    orders = Orders.objects.all()
+    ingredients = Ingredient.objects.all()
+    context = {
+        'active_orders': orders,
+        'ingredients': ingredients
+    }
+    return render(request, 'pages/ingredients.html', context)
+
+def get_ingredients(request):
+    ingredients = Ingredient.objects.all()
+    data = {
+        'ingredients': [
+            {
+                'id': i.id,
+                'name': i.name,
+                'quantity': float(i.quantity),
+                'unit': i.unit
+            } for i in ingredients
+        ]
+    }
+    return JsonResponse(data)
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def create_ingredient(request):
+    try:
+        data = json.loads(request.body)
+        ingredient = Ingredient.objects.create(
+            name=data['name'],
+            quantity=data['quantity'],
+            unit=data['unit']
+        )
+        return JsonResponse({'success': True, 'id': ingredient.id})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=400)
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def update_ingredient(request, ingredient_id):
+    try:
+        data = json.loads(request.body)
+        ingredient = Ingredient.objects.get(id=ingredient_id)
+        ingredient.name = data['name']
+        ingredient.quantity = data['quantity']
+        ingredient.unit = data['unit']
+        ingredient.save()
+        return JsonResponse({'success': True})
+    except Ingredient.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Ингредиент не найден'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=400)
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def delete_ingredient(request, ingredient_id):
+    try:
+        ingredient = Ingredient.objects.get(id=ingredient_id)
+        ingredient.delete()
+        return JsonResponse({'success': True})
+    except Ingredient.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Ингредиент не найден'}, status=404)

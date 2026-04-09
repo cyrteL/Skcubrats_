@@ -1,0 +1,308 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<body>
+    <div id="__next">
+        <main>
+            <div style="padding: 50px; font-family: 'Helvetica Neue', Arial, sans-serif;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+                    <h1 style="color: #006241; margin: 0;">Управление ингредиентами</h1>
+                    <div style="display: flex; gap: 15px;">
+                        <a href="/staff" style="background-color: #f5f5f5; color: #006241; text-decoration: none; padding: 10px 20px; border-radius: 25px; font-size: 14px; border: 1px solid #006241; transition: background-color 0.3s;">← Назад к панели</a>
+                        <button id="add-ingredient-btn" style="background-color: #006241; color: white; border: none; padding: 10px 20px; border-radius: 25px; font-size: 14px; cursor: pointer; transition: background-color 0.3s;">+ Добавить ингредиент</button>
+                    </div>
+                </div>
+
+                <div id="add-ingredient-form" style="display: none; background: white; border-radius: 12px; padding: 25px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 30px;">
+                    <h2 style="color: #006241; margin-bottom: 20px;">Новый ингредиент</h2>
+                    <form id="ingredient-form">
+                        {% csrf_token %}
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+                            <div>
+                                <label style="display: block; margin-bottom: 8px; color: #333; font-weight: bold;">Название</label>
+                                <input type="text" id="ingredient-name" name="name" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;">
+                            </div>
+                            <div>
+                                <label style="display: block; margin-bottom: 8px; color: #333; font-weight: bold;">Количество</label>
+                                <input type="number" id="ingredient-quantity" name="quantity" step="0.01" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;">
+                            </div>
+                            <div>
+                                <label style="display: block; margin-bottom: 8px; color: #333; font-weight: bold;">Единица измерения</label>
+                                <input type="text" id="ingredient-unit" name="unit" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;">
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 15px; margin-top: 25px;">
+                            <button type="submit" style="background-color: #006241; color: white; border: none; padding: 12px 30px; border-radius: 25px; font-size: 14px; cursor: pointer;">Сохранить</button>
+                            <button type="button" id="cancel-add-btn" style="background-color: #f5f5f5; color: #666; border: 1px solid #ddd; padding: 12px 30px; border-radius: 25px; font-size: 14px; cursor: pointer;">Отмена</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="edit-ingredient-form" style="display: none; background: white; border-radius: 12px; padding: 25px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 30px;">
+                    <h2 style="color: #006241; margin-bottom: 20px;">Редактировать ингредиент</h2>
+                    <form id="edit-form">
+                        {% csrf_token %}
+                        <input type="hidden" id="edit-ingredient-id">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+                            <div>
+                                <label style="display: block; margin-bottom: 8px; color: #333; font-weight: bold;">Название</label>
+                                <input type="text" id="edit-ingredient-name" name="name" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;">
+                            </div>
+                            <div>
+                                <label style="display: block; margin-bottom: 8px; color: #333; font-weight: bold;">Количество</label>
+                                <input type="number" id="edit-ingredient-quantity" name="quantity" step="0.01" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;">
+                            </div>
+                            <div>
+                                <label style="display: block; margin-bottom: 8px; color: #333; font-weight: bold;">Единица измерения</label>
+                                <input type="text" id="edit-ingredient-unit" name="unit" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;">
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 15px; margin-top: 25px;">
+                            <button type="submit" style="background-color: #006241; color: white; border: none; padding: 12px 30px; border-radius: 25px; font-size: 14px; cursor: pointer;">Сохранить изменения</button>
+                            <button type="button" id="cancel-edit-btn" style="background-color: #f5f5f5; color: #666; border: 1px solid #ddd; padding: 12px 30px; border-radius: 25px; font-size: 14px; cursor: pointer;">Отмена</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div style="background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                    <h2 style="color: #006241; margin-bottom: 20px;">Список ингредиентов</h2>
+                    <div id="ingredients-list" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px;">
+                        {% for ingredient in ingredients %}
+                            <div class="ingredient-card" data-ingredient-id="{{ ingredient.id }}" style="background: #f5f5f5; border-radius: 8px; padding: 15px; position: relative;">
+                                <h3 style="color: #006241; margin-bottom: 10px;">{{ ingredient.name }}</h3>
+                                <p style="font-size: 20px; font-weight: bold; color: #333; margin-bottom: 15px;">{{ ingredient.quantity }} {{ ingredient.unit }}</p>
+                                <div style="display: flex; gap: 10px;">
+                                    <button class="edit-ingredient-btn" data-id="{{ ingredient.id }}" data-name="{{ ingredient.name }}" data-quantity="{{ ingredient.quantity }}" data-unit="{{ ingredient.unit }}" style="background: #006241; color: white; border: none; padding: 8px 15px; border-radius: 20px; cursor: pointer; font-size: 12px;">Редактировать</button>
+                                    <button class="delete-ingredient-btn" data-id="{{ ingredient.id }}" data-name="{{ ingredient.name }}" style="background: #ff4444; color: white; border: none; padding: 8px 15px; border-radius: 20px; cursor: pointer; font-size: 12px;">Удалить</button>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <p style="color: #999; grid-column: 1/-1; text-align: center;">Нет ингредиентов</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+
+<script>
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    function showNotification(message, type = 'success') {
+        let notificationDiv = document.getElementById('notification');
+        
+        if (!notificationDiv) {
+            notificationDiv = document.createElement('div');
+            notificationDiv.id = 'notification';
+            notificationDiv.style.cssText = `
+                position: fixed;
+                top: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: ${type === 'success' ? '#006241' : '#ff4444'};
+                color: white;
+                padding: 12px 24px;
+                border-radius: 8px;
+                font-size: 14px;
+                z-index: 10000;
+                box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+                display: none;
+                text-align: center;
+            `;
+            document.body.appendChild(notificationDiv);
+        }
+        
+        notificationDiv.textContent = message;
+        notificationDiv.style.background = type === 'success' ? '#006241' : '#ff4444';
+        notificationDiv.style.display = 'block';
+        
+        setTimeout(() => {
+            notificationDiv.style.display = 'none';
+        }, 3000);
+    }
+
+    function renderIngredients(ingredients) {
+        const container = document.getElementById('ingredients-list');
+        if (!container) return;
+        
+        if (ingredients.length === 0) {
+            container.innerHTML = '<p style="color: #999; grid-column: 1/-1; text-align: center;">Нет ингредиентов</p>';
+            return;
+        }
+        
+        let html = '';
+        ingredients.forEach(ingredient => {
+            html += `
+                <div class="ingredient-card" data-ingredient-id="${ingredient.id}" style="background: #f5f5f5; border-radius: 8px; padding: 15px; position: relative;">
+                    <h3 style="color: #006241; margin-bottom: 10px;">${ingredient.name}</h3>
+                    <p style="font-size: 20px; font-weight: bold; color: #333; margin-bottom: 15px;">${ingredient.quantity} ${ingredient.unit}</p>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="edit-ingredient-btn" data-id="${ingredient.id}" data-name="${ingredient.name}" data-quantity="${ingredient.quantity}" data-unit="${ingredient.unit}" style="background: #006241; color: white; border: none; padding: 8px 15px; border-radius: 20px; cursor: pointer; font-size: 12px;">Редактировать</button>
+                        <button class="delete-ingredient-btn" data-id="${ingredient.id}" data-name="${ingredient.name}" style="background: #ff4444; color: white; border: none; padding: 8px 15px; border-radius: 20px; cursor: pointer; font-size: 12px;">Удалить</button>
+                    </div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+        
+        attachIngredientHandlers();
+    }
+
+    function attachIngredientHandlers() {
+        document.querySelectorAll('.edit-ingredient-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const id = this.dataset.id;
+                const name = this.dataset.name;
+                const quantity = this.dataset.quantity;
+                const unit = this.dataset.unit;
+                
+                document.getElementById('edit-ingredient-id').value = id;
+                document.getElementById('edit-ingredient-name').value = name;
+                document.getElementById('edit-ingredient-quantity').value = quantity;
+                document.getElementById('edit-ingredient-unit').value = unit;
+                
+                document.getElementById('edit-ingredient-form').style.display = 'block';
+                document.getElementById('add-ingredient-form').style.display = 'none';
+            });
+        });
+        
+        document.querySelectorAll('.delete-ingredient-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const id = this.dataset.id;
+                const name = this.dataset.name;
+                
+                if (confirm(`Вы уверены, что хотите удалить ингредиент "${name}"?`)) {
+                    fetch(`/api/ingredient/${id}/delete/`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCookie('csrftoken')
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            showNotification('Ингредиент успешно удален', 'success');
+                            loadIngredients();
+                        } else {
+                            showNotification(data.error || 'Ошибка при удалении', 'error');
+                        }
+                    })
+                    .catch(error => {
+                        showNotification('Ошибка соединения с сервером', 'error');
+                    });
+                }
+            });
+        });
+    }
+
+    function loadIngredients() {
+        fetch('/api/ingredients/')
+            .then(response => response.json())
+            .then(data => {
+                renderIngredients(data.ingredients);
+            })
+            .catch(error => {
+                showNotification('Ошибка загрузки ингредиентов', 'error');
+            });
+    }
+
+    document.getElementById('add-ingredient-btn').addEventListener('click', function() {
+        document.getElementById('add-ingredient-form').style.display = 'block';
+        document.getElementById('edit-ingredient-form').style.display = 'none';
+    });
+
+    document.getElementById('cancel-add-btn').addEventListener('click', function() {
+        document.getElementById('add-ingredient-form').style.display = 'none';
+        document.getElementById('ingredient-form').reset();
+    });
+
+    document.getElementById('cancel-edit-btn').addEventListener('click', function() {
+        document.getElementById('edit-ingredient-form').style.display = 'none';
+        document.getElementById('edit-form').reset();
+    });
+
+    document.getElementById('ingredient-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = {
+            name: document.getElementById('ingredient-name').value,
+            quantity: document.getElementById('ingredient-quantity').value,
+            unit: document.getElementById('ingredient-unit').value
+        };
+        
+        fetch('/api/ingredient/create/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify(formData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Ингредиент успешно добавлен', 'success');
+                document.getElementById('add-ingredient-form').style.display = 'none';
+                document.getElementById('ingredient-form').reset();
+                loadIngredients();
+            } else {
+                showNotification(data.error || 'Ошибка при добавлении', 'error');
+            }
+        })
+        .catch(error => {
+            showNotification('Ошибка соединения с сервером', 'error');
+        });
+    });
+
+    document.getElementById('edit-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const id = document.getElementById('edit-ingredient-id').value;
+        const formData = {
+            name: document.getElementById('edit-ingredient-name').value,
+            quantity: document.getElementById('edit-ingredient-quantity').value,
+            unit: document.getElementById('edit-ingredient-unit').value
+        };
+        
+        fetch(`/api/ingredient/${id}/update/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify(formData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Ингредиент успешно обновлен', 'success');
+                document.getElementById('edit-ingredient-form').style.display = 'none';
+                document.getElementById('edit-form').reset();
+                loadIngredients();
+            } else {
+                showNotification(data.error || 'Ошибка при обновлении', 'error');
+            }
+        })
+        .catch(error => {
+            showNotification('Ошибка соединения с сервером', 'error');
+        });
+    });
+
+    attachIngredientHandlers();
+</script>
+{% endblock %}
